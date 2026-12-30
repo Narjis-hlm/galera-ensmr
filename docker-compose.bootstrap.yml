@@ -1,0 +1,4 @@
+# À utiliser UNIQUEMENT pour créer (ou relancer après arrêt complet) le cluster
+services:
+  galera1:
+    command: mariadbd --wsrep-new-cluster --wsrep-node-name=galera1 --wsrep-node-address=galera1 --wsrep-sst-auth=root:${MARIADB_ROOT_PASSWORD}
