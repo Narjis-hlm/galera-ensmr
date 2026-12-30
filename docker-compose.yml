@@ -1,0 +1,48 @@
+x-node: &node
+  build: .
+  image: galera-ensmr:11.8
+  environment:
+    MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb -uroot -p\"$$MARIADB_ROOT_PASSWORD\" -N -e \"SHOW STATUS LIKE 'wsrep_local_state_comment'\" | grep -q Synced"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 30s
+
+services:
+  galera1:
+    <<: *node
+    command: mariadbd --wsrep-node-name=galera1 --wsrep-node-address=galera1 --wsrep-sst-auth=root:${MARIADB_ROOT_PASSWORD}
+    ports: ["127.0.0.1:3311:3306"]
+    volumes: ["data1:/var/lib/mysql"]
+
+  galera2:
+    <<: *node
+    command: mariadbd --wsrep-node-name=galera2 --wsrep-node-address=galera2 --wsrep-sst-auth=root:${MARIADB_ROOT_PASSWORD}
+    ports: ["127.0.0.1:3312:3306"]
+    volumes: ["data2:/var/lib/mysql"]
+    depends_on:
+      galera1: {condition: service_healthy}
+
+  galera3:
+    <<: *node
+    command: mariadbd --wsrep-node-name=galera3 --wsrep-node-address=galera3 --wsrep-sst-auth=root:${MARIADB_ROOT_PASSWORD}
+    ports: ["127.0.0.1:3313:3306"]
+    volumes: ["data3:/var/lib/mysql"]
+    depends_on:
+      galera2: {condition: service_healthy}
+
+  haproxy:
+    image: haproxy:3.2
+    ports:
+      - "127.0.0.1:3307:3306"
+      - "127.0.0.1:8404:8404"
+    volumes: ["./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on:
+      galera3: {condition: service_healthy}
+
+volumes:
+  data1:
+  data2:
+  data3:
