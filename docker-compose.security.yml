@@ -1,0 +1,48 @@
+services:
+  galera1:
+    ports: !reset []
+    networks: [cluster]
+    volumes: &tls
+      - ./certs:/etc/mysql/certs:ro
+      - ./config/tls.cnf:/etc/mysql/conf.d/tls.cnf:ro
+  galera2:
+    ports: !reset []
+    networks: [cluster]
+    volumes:
+      - ./certs:/etc/mysql/certs:ro
+      - ./config/tls.cnf:/etc/mysql/conf.d/tls.cnf:ro
+      - backups:/backups
+  galera3:
+    ports: !reset []
+    networks: [cluster]
+    volumes: *tls
+  haproxy:
+    networks: [cluster, front]
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    user: root
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: ["minio-data:/data"]
+    networks: [front]
+
+  mc:
+    image: cgr.dev/chainguard/minio-client:latest
+    user: root
+    profiles: [tools]
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    networks: [front]
+
+networks:
+  cluster:
+    internal: true
+  front:
+
+volumes:
+  backups:
+  minio-data:
