@@ -1,0 +1,87 @@
+
+services:
+  mysqld-exporter1:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exporter1
+    command:
+      - "--config.my-cnf=/cfg/.my.cnf"
+      - "--mysqld.address=galera1:3306"
+    volumes:
+      - ./monitoring/exporter/.my.cnf:/cfg/.my.cnf:ro
+    ports:
+      - "127.0.0.1:9101:9104"
+    networks:
+      - galera-ensmr_default
+
+  mysqld-exporter2:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exporter2
+    command:
+      - "--config.my-cnf=/cfg/.my.cnf"
+      - "--mysqld.address=galera2:3306"
+    volumes:
+      - ./monitoring/exporter/.my.cnf:/cfg/.my.cnf:ro
+    ports:
+      - "127.0.0.1:9102:9104"
+    networks:
+      - galera-ensmr_default
+
+  mysqld-exporter3:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exporter3
+    command:
+      - "--config.my-cnf=/cfg/.my.cnf"
+      - "--mysqld.address=galera3:3306"
+    volumes:
+      - ./monitoring/exporter/.my.cnf:/cfg/.my.cnf:ro
+    ports:
+      - "127.0.0.1:9103:9104"
+    networks:
+      - galera-ensmr_default
+  
+  galera-exporter:
+    build:
+      context: ./monitoring/galera-exporter
+    container_name: galera-exporter
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - ./monitoring/exporter/.my.cnf:/cfg/.my.cnf:ro
+    networks:
+      - galera-ensmr_default
+    restart: unless-stopped
+  
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: galera-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    networks:
+      - galera-ensmr_default
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: galera-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+    networks:
+      - galera-ensmr_default
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  galera-ensmr_default:
+    external: true
