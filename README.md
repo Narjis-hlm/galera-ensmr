@@ -17,4 +17,20 @@ Pour relancer : étapes 2 et 3.
     docker compose ps
     docker compose exec galera1 mariadb -uroot -p -e "SHOW STATUS LIKE 'wsrep_%';"
 
+## Données et performance (instance seule)
+
+```bash
+docker run -d --name maria-seul -e MARIADB_ROOT_PASSWORD=root123 -e MARIADB_DATABASE=dnsdb -p 3307:3306 mariadb:11.4
+# attendre environ 30 secondes
+docker exec -i maria-seul mariadb -uroot -proot123 dnsdb < db/schema.sql
+
+python -m venv .venv
+source .venv/Scripts/activate
+pip install --pre "mariadb[binary]" faker
+
+N_DOMAINS=100000 python seed/seed.py
+python -m perf.measure avant
+docker exec -i maria-seul mariadb -uroot -proot123 dnsdb < db/indexes.sql
+python -m perf.measure apres
+```
 Accès : HAProxy `localhost:3307`, statistiques http://localhost:8404
