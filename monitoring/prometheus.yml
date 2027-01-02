@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: galera
+    metrics_path: /probe
+    static_configs:
+      - targets: ["galera1:3306", "galera2:3306", "galera3:3306"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: mysqld-exporter:9104
